@@ -1,0 +1,21 @@
+schema: osera-patch-evidence/0.1.0
+producer: moderne
+release: 3.11.4.1-backpatch-00001
+baseline: v3.11.4+backpatch.baseline
+fixes:
+  - cve: CVE-2021-22569
+    upstream_fix_url: https://github.com/protocolbuffers/protobuf/commit/9638a5e5315bf73f5e7148c16181676372321892
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2021-22569
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-protobuf/commit/6050546
+    basis: adapted
+    artifacts:
+      - com.google.protobuf:protobuf-java
+    note: New in this release; ported onto 3.11.4; fixed at 3.11.4.1-backpatch-00001 (backpatch-protobuf@6050546).
+tests:
+  commit: 605054603e485d99c88328fd716fd8536449597c
+  command: mvn -B -T1 -pl core -am -Dmaven.test.failure.ignore=true clean test
+  runtime: openjdk version 1.8.0_382, Apache Maven 3.9.16
+  report: protobuf-java-3.11.4.1-backpatch-00001-tests.zip
+  report_sha256: 4f52f55ef8ea62d91ff2e377fd1378f0c97c3910344dd41e6b7bd2423cdde376
+  result: pass
+  note: 1082 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. Built and tested on Zulu 8.0.382 (Central's protobuf-java-3.11.4.jar names Build-Jdk 1.8.0_181, class files for Java 7), Maven, with protoc 3.11.4 from Central for the test sources. The suite is java/core (mvn -pl core -am).
