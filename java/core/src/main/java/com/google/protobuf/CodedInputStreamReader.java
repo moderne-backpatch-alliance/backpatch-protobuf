@@ -221,9 +221,11 @@ final class CodedInputStreamReader implements Reader {
 
   private <T> T readGroup(Schema<T> schema, ExtensionRegistryLite extensionRegistry)
       throws IOException {
+    input.checkRecursionLimit();
     int prevEndGroupTag = endGroupTag;
     endGroupTag = WireFormat.makeTag(WireFormat.getTagFieldNumber(tag), WIRETYPE_END_GROUP);
 
+    ++input.recursionDepth;
     try {
       // Allocate and read the message.
       T message = schema.newInstance();
@@ -235,6 +237,7 @@ final class CodedInputStreamReader implements Reader {
       }
       return message;
     } finally {
+      --input.recursionDepth;
       // Restore the old end group tag.
       endGroupTag = prevEndGroupTag;
     }

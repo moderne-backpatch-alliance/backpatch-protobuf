@@ -393,6 +393,23 @@ public class LiteRecursionLimitTest {
     assertThat(e).hasMessageThat().contains("too many levels of nesting");
   }
 
+  @Test
+  public void testParseFromInputStream_recursiveKnownGroups() throws Exception {
+    byte[] data100 = makeRecursiveGroup(100).toByteArray();
+    final byte[] data101 = makeRecursiveGroup(101).toByteArray();
+
+    RecursiveGroup.parseFrom(new ByteArrayInputStream(data100));
+    Throwable thrown =
+        parseThrows(
+            new ThrowingRunnable() {
+              @Override
+              public void run() throws Throwable {
+                RecursiveGroup.parseFrom(new ByteArrayInputStream(data101));
+              }
+            });
+    assertThat(thrown).hasMessageThat().contains(NESTING);
+  }
+
   private static ByteString generateNestingGroups(int num) throws IOException {
     int groupTap = WireFormat.makeTag(3, WireFormat.WIRETYPE_START_GROUP);
     ByteString.Output byteStringOutput = ByteString.newOutput();
@@ -412,7 +429,7 @@ public class LiteRecursionLimitTest {
     }
   }
 
-  // Protoc 3.19 has no delimited self-reference, so a level alternates group and message.
+  // Protoc 3.11 has no delimited self-reference, so a level alternates group and message.
   private static RecursiveGroup makeRecursiveGroup(int levels) {
     if (levels == 0) {
       return RecursiveGroup.getDefaultInstance();
