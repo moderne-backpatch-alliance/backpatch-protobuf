@@ -1,6 +1,6 @@
 schema: osera-patch-evidence/0.1.0
 producer: moderne
-release: 3.11.4.1-backpatch-00002
+release: 3.11.4.1-backpatch-00003
 baseline: v3.11.4+backpatch.baseline
 fixes:
   - cve: CVE-2021-22569
@@ -18,12 +18,20 @@ fixes:
     basis: adapted
     artifacts:
       - com.google.protobuf:protobuf-java
-    note: New in this release; ported onto 3.11.4; fixed at 3.11.4.1-backpatch-00002 (backpatch-protobuf@a706f15).
+    note: Carried from 3.11.4.1-backpatch-00002; ported onto 3.11.4; fixed at 3.11.4.1-backpatch-00002 (backpatch-protobuf@a706f15).
+  - cve: CVE-2024-7254
+    upstream_fix_url: https://github.com/protocolbuffers/protobuf/commit/4728531c162f2f9e8c2ca1add713cfee2db6be3b
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2024-7254
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-protobuf/compare/bd8e5f6~1...ff215af
+    basis: adapted
+    artifacts:
+      - com.google.protobuf:protobuf-java
+    note: New in this release; ported onto 3.11.4; fixed at 3.11.4.1-backpatch-00003 (backpatch-protobuf@bd8e5f6..ff215af).
 tests:
-  commit: a706f15d216d970cdf7c90637d9328fd3436f772
+  commit: ff215af37818b1ba8419742d52b686d756e9fe4b
   command: mvn -B -T1 -pl core -am -Dmaven.test.failure.ignore=true clean test
   runtime: openjdk version 1.8.0_382, Apache Maven 3.9.16
-  report: protobuf-java-3.11.4.1-backpatch-00002-tests.zip
-  report_sha256: 9be457f62c0bc75506e3684a87c1ffccbce74f1a89f9ceb9b6bf0fd7e6204acf
+  report: protobuf-java-3.11.4.1-backpatch-00003-tests.zip
+  report_sha256: 1c77ce379ac73528e8bee38192d5e4fee85c1839770c27d44229316fc1b90148
   result: pass
-  note: 1085 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. 1 of 61 of CVE-2022-3509's tests fail without the fix and pass with it (TextFormatTest#testMergeParsesIntoExistingSubMessageBuilder). Built and tested on Zulu 8.0.382 (Central's protobuf-java-3.11.4.jar names Build-Jdk 1.8.0_181, class files for Java 7), Maven, with protoc 3.11.4 from Central for the test sources. The suite is java/core (mvn -pl core -am).
+  note: 1111 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. 6 of 46 of CVE-2024-7254's tests fail without the fix and pass with it (CodedInputStreamTest#testMaliciousRecursion_skippingUnknownField, CodedInputStreamTest#testMaliciousSGroupTagsWithMapField_fromInputStream, CodedInputStreamTest#testMaliciousSGroupTags_arrayDecoder_skipMessage, ...). Built and tested on Zulu 8.0.382 (Central's protobuf-java-3.11.4.jar names Build-Jdk 1.8.0_181, class files for Java 7), Maven, with protoc 3.11.4 from Central for the test sources. The suite is java/core (mvn -pl core -am).
