@@ -44,6 +44,11 @@ import java.io.IOException;
  * crossing protobuf public API boundaries.
  */
 final class ArrayDecoders {
+  static final int DEFAULT_RECURSION_LIMIT = 100;
+
+  @SuppressWarnings("NonFinalStaticField")
+  private static volatile int recursionLimit = DEFAULT_RECURSION_LIMIT;
+
   /**
    * A helper used to return multiple values in a Java function. Java doesn't natively support
    * returning multiple values in a function. Creating a new Object to hold the return values will
@@ -58,6 +63,7 @@ final class ArrayDecoders {
     public long long1;
     public Object object1;
     public final ExtensionRegistryLite extensionRegistry;
+    public int recursionDepth;
 
     Registers() {
       this.extensionRegistry = ExtensionRegistryLite.getEmptyRegistry();
@@ -243,7 +249,10 @@ final class ArrayDecoders {
       throw InvalidProtocolBufferException.truncatedMessage();
     }
     Object result = schema.newInstance();
+    registers.recursionDepth++;
+    checkRecursionLimit(registers.recursionDepth);
     schema.mergeFrom(result, data, position, position + length, registers);
+    registers.recursionDepth--;
     schema.makeImmutable(result);
     registers.object1 = result;
     return position + length;
@@ -259,8 +268,11 @@ final class ArrayDecoders {
     final MessageSchema messageSchema = (MessageSchema) schema;
     Object result = messageSchema.newInstance();
     // It's OK to directly use parseProto2Message since proto3 doesn't have group.
+    registers.recursionDepth++;
+    checkRecursionLimit(registers.recursionDepth);
     final int endPosition =
         messageSchema.parseProto2Message(result, data, position, limit, endGroup, registers);
+    registers.recursionDepth--;
     messageSchema.makeImmutable(result);
     registers.object1 = result;
     return endPosition;
@@ -1019,6 +1031,8 @@ final class ArrayDecoders {
         final UnknownFieldSetLite child = UnknownFieldSetLite.newInstance();
         final int endGroup = (tag & ~0x7) | WireFormat.WIRETYPE_END_GROUP;
         int lastTag = 0;
+        registers.recursionDepth++;
+        checkRecursionLimit(registers.recursionDepth);
         while (position < limit) {
           position = decodeVarint32(data, position, registers);
           lastTag = registers.int1;
@@ -1027,6 +1041,7 @@ final class ArrayDecoders {
           }
           position = decodeUnknownField(lastTag, data, position, limit, child, registers);
         }
+        registers.recursionDepth--;
         if (position > limit || lastTag != endGroup) {
           throw InvalidProtocolBufferException.parseFailure();
         }
@@ -1071,6 +1086,16 @@ final class ArrayDecoders {
         return position;
       default:
         throw InvalidProtocolBufferException.invalidTag();
+    }
+  }
+
+  public static void setRecursionLimit(int limit) {
+    recursionLimit = limit;
+  }
+
+  private static void checkRecursionLimit(int depth) throws InvalidProtocolBufferException {
+    if (depth >= recursionLimit) {
+      throw InvalidProtocolBufferException.recursionLimitExceeded();
     }
   }
 }
