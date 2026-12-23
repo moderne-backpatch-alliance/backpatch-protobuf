@@ -1609,7 +1609,7 @@ public abstract class GeneratedMessageV3 extends AbstractMessage
     private FieldSet<FieldDescriptor> buildExtensions() {
       return extensions == null
           ? (FieldSet<FieldDescriptor>) FieldSet.emptySet()
-          : extensions.build();
+          : extensions.buildPartial();
     }
 
     @Override

@@ -44,6 +44,8 @@ import any_test.AnyTestProto.TestAny;
 import map_test.MapTestProto.TestMap;
 import protobuf_unittest.UnittestMset.TestMessageSetExtension1;
 import protobuf_unittest.UnittestMset.TestMessageSetExtension2;
+import protobuf_unittest.UnittestProto;
+import protobuf_unittest.UnittestProto.NestedTestAllTypes;
 import protobuf_unittest.UnittestProto.OneString;
 import protobuf_unittest.UnittestProto.TestAllExtensions;
 import protobuf_unittest.UnittestProto.TestAllTypes;
@@ -379,6 +381,56 @@ public class TextFormatTest extends TestCase {
     TestAllTypes.Builder builder = TestAllTypes.newBuilder();
     TextFormat.merge(new StringReader(allFieldsSetText), builder);
     TestUtil.assertAllFieldsSet(builder.build());
+  }
+
+  public void testMergeParsesIntoExistingSubMessageBuilder() throws Exception {
+    TestAllTypes.Builder builder = TestAllTypes.newBuilder();
+    NestedMessage.Builder nested = builder.getOptionalNestedMessageBuilder();
+    TextFormat.merge("optional_nested_message { bb: 1 }", builder);
+    assertEquals(1, nested.getBb());
+    assertEquals(1, builder.getOptionalNestedMessage().getBb());
+  }
+
+  public void testMergeRecurringSingularMessageFieldMergesOccurrences() throws Exception {
+    String text =
+        "payload { optional_int32: 1 repeated_int32: 2 }\n"
+            + "payload { optional_int64: 3 repeated_int32: 4 }\n"
+            + "child { payload { optional_int32: 5 } }\n"
+            + "child { payload { optional_int64: 6 } }\n";
+    NestedTestAllTypes expected =
+        NestedTestAllTypes.newBuilder()
+            .setPayload(
+                TestAllTypes.newBuilder()
+                    .setOptionalInt32(1)
+                    .setOptionalInt64(3)
+                    .addRepeatedInt32(2)
+                    .addRepeatedInt32(4))
+            .setChild(
+                NestedTestAllTypes.newBuilder()
+                    .setPayload(TestAllTypes.newBuilder().setOptionalInt32(5).setOptionalInt64(6)))
+            .build();
+
+    NestedTestAllTypes.Builder generated = NestedTestAllTypes.newBuilder();
+    TextFormat.merge(text, generated);
+    assertEquals(expected, generated.build());
+
+    DynamicMessage.Builder dynamic = DynamicMessage.newBuilder(NestedTestAllTypes.getDescriptor());
+    TextFormat.merge(text, dynamic);
+    assertEquals(expected, NestedTestAllTypes.parseFrom(dynamic.build().toByteString()));
+  }
+
+  public void testMergeRecurringMessageExtensionMergesOccurrences() throws Exception {
+    TestAllExtensions.Builder builder = TestAllExtensions.newBuilder();
+    TextFormat.merge(
+        "[protobuf_unittest.optional_nested_message_extension] { bb: 1 }\n"
+            + "[protobuf_unittest.optional_nested_message_extension] { bb: 2 }\n",
+        TestUtil.getFullExtensionRegistry(),
+        builder);
+    TestAllExtensions message = builder.build();
+    assertEquals(2, message.getExtension(UnittestProto.optionalNestedMessageExtension).getBb());
+    assertEquals(
+        "[protobuf_unittest.optional_nested_message_extension] {\n  bb: 2\n}\n",
+        TextFormat.printToString(builder));
   }
 
   public void testMergeExtensions() throws Exception {
